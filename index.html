@@ -1199,6 +1199,26 @@ async function initApp() {
     try { seedDemoData(); } catch(e) { console.error('seed error', e); }
   }
   populatePersonas();
+  // Restore session if user was logged in
+  try {
+    const saved = localStorage.getItem('iddea-tl2-session');
+    if(saved) {
+      const parsed = JSON.parse(saved);
+      if(parsed && parsed.id) {
+        if(parsed.isAdmin) {
+          CU = parsed;
+          enterApp();
+          return;
+        }
+        const p = S.personas.find(x => x.id === parsed.id);
+        if(p) {
+          CU = {id:p.id, nombre:p.nombre, rol:p.rol, isAdmin:false};
+          enterApp();
+          return;
+        }
+      }
+    }
+  } catch(e){}
   showPanel('login');
 }
 
@@ -1257,6 +1277,7 @@ function doAdminLogin() {
 
 function doLogout() {
   CU=null;
+  try { localStorage.removeItem('iddea-tl2-session'); } catch(e){}
   document.getElementById('app').style.display='none';
   document.getElementById('login-screen').style.display='flex';
   const emailEl = document.getElementById('login-email');
@@ -1267,6 +1288,7 @@ function doLogout() {
 }
 
 function enterApp() {
+  try { localStorage.setItem('iddea-tl2-session', JSON.stringify(CU)); } catch(e){}
   document.getElementById('login-screen').style.display='none';
   document.getElementById('app').style.display='block';
   document.getElementById('tb-name').textContent=CU.nombre;
