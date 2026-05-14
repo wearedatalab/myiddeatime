@@ -567,7 +567,10 @@ tbody tr:hover{background:var(--surface);}
 
     <!-- ADMIN -->
     <div class="view" id="view-admin">
-      <div class="page-heading"><h1>Panel de <span>Administración</span></h1><p>Gestiona el equipo, áreas, cuentas y configuración de la plataforma</p></div>
+      <div class="page-heading" style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
+        <div><h1>Panel de <span>Administración</span></h1><p>Gestiona el equipo, áreas, cuentas y configuración de la plataforma</p></div>
+        <button class="btn-add" style="background:#02202d" onclick="recargarDemo()" title="Sobrescribe el estado actual con datos demo">⟳ Cargar datos demo</button>
+      </div>
 
       <!-- FILA 1: Agregar consultor — ancho completo, color #01a0f1 -->
       <div style="background:#01A0F1;border-radius:18px;padding:28px 32px;box-shadow:0 8px 32px rgba(1,160,241,.3);position:relative;overflow:hidden;margin-bottom:22px">
@@ -1152,6 +1155,18 @@ function seedDemoData() {
   save();
 }
 
+function recargarDemo() {
+  if(!confirm('¿Sobrescribir el estado actual con datos demo? Se perderán las cuentas y registros existentes.')) return;
+  try {
+    seedDemoData();
+    toast('✓ Datos demo cargados','var(--azul)');
+    setTimeout(function(){ location.reload(); }, 600);
+  } catch(e) {
+    console.error('seed error', e);
+    toast('Error cargando demo: '+e.message,'#e53e3e');
+  }
+}
+
 // Sync state: S is always current in memory, server is source of truth
 function loadState() {
   return JSON.parse(JSON.stringify(DEFAULT)); // temp until async load
@@ -1194,8 +1209,10 @@ async function initApp() {
       S.areaCuentas[a] = (S.areaCuentas[a]||[]).filter(c => !DEMO_CUENTAS.includes(c));
     });
   }
-  // Auto-seed demo data on first visit (empty state)
-  if((!S.cuentas || !S.cuentas.length) && (!S.registros || !S.registros.length)) {
+  // Auto-seed demo data on first visit (empty state) or via ?seed=force
+  const forceSeed = location.search.indexOf('seed=force') !== -1;
+  const emptyState = (!S.registros || !S.registros.length) && (!S.cuentas || !S.cuentas.length);
+  if(forceSeed || emptyState) {
     try { seedDemoData(); } catch(e) { console.error('seed error', e); }
   }
   populatePersonas();
