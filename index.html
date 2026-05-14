@@ -1057,6 +1057,101 @@ function mergeState(s) {
   return base;
 }
 
+// ── DEMO SEED ──────────────────────────────────────────────────────────────
+function seedDemoData() {
+  const demoCuentas = ['Bancolombia','Avianca','Grupo Éxito','Ecopetrol','Postobón','Claro Colombia','Falabella','Rappi'];
+  S.cuentas = demoCuentas.slice();
+  S.areaCuentas = {
+    'PR / Relaciones Públicas': ['Bancolombia','Avianca','Postobón'],
+    'Asuntos Públicos': ['Ecopetrol','Grupo Éxito'],
+    'Comunicación Corporativa': ['Claro Colombia','Falabella'],
+    'Digital': ['Rappi','Bancolombia']
+  };
+  S.personas = [
+    {id:'p1',nombre:'Ana Martínez',rol:'Consultor Senior',email:'ana.martinez@iddea.com.co',pass:'demo123',firstLogin:false},
+    {id:'p2',nombre:'Carlos López',rol:'Director de Área',email:'carlos.lopez@iddea.com.co',pass:'demo123',firstLogin:false},
+    {id:'p3',nombre:'Sofía Reyes',rol:'Gerente Creativo',email:'sofia.reyes@iddea.com.co',pass:'demo123',firstLogin:false},
+    {id:'p4',nombre:'Daniel Rojas',rol:'Gerente de Cuenta',email:'daniel.rojas@iddea.com.co',pass:'demo123',firstLogin:false},
+    {id:'p5',nombre:'Valentina Gómez',rol:'Consultor Junior',email:'valentina.gomez@iddea.com.co',pass:'demo123',firstLogin:false},
+    {id:'p6',nombre:'Andrés Castro',rol:'Director Estratégico',email:'andres.castro@iddea.com.co',pass:'demo123',firstLogin:false},
+    {id:'p7',nombre:'Laura Henao',rol:'Consultor Senior',email:'laura.henao@iddea.com.co',pass:'demo123',firstLogin:false},
+    {id:'p8',nombre:'Miguel Torres',rol:'Diseñador Sr',email:'miguel.torres@iddea.com.co',pass:'demo123',firstLogin:false}
+  ];
+
+  const especializacion = {
+    p1: ['PR / Relaciones Públicas','Comunicación Corporativa'],
+    p2: ['Asuntos Públicos','Comunicación Corporativa'],
+    p3: ['Digital','PR / Relaciones Públicas'],
+    p4: ['PR / Relaciones Públicas','Asuntos Públicos'],
+    p5: ['Digital','Comunicación Corporativa'],
+    p6: ['Asuntos Públicos','PR / Relaciones Públicas','Comunicación Corporativa'],
+    p7: ['PR / Relaciones Públicas','Comunicación Corporativa'],
+    p8: ['Digital']
+  };
+  const comentarios = [
+    'Reunión de planeación con cliente','Revisión de propuesta estratégica','Coordinación de actividades',
+    'Desarrollo de contenido','Llamada de seguimiento','Brief creativo','Análisis de medios',
+    'Estrategia de comunicación','Sesión de creatividad','Atención de coyuntura','Monitoreo de redes',
+    'Presentación al cliente','Revisión de piezas','Reporte mensual','Mesa de trabajo','Vocería y entrenamiento',
+    'Mapeo de stakeholders','Relacionamiento institucional','Producción de evento','',''
+  ];
+  const pick = a => a[Math.floor(Math.random()*a.length)];
+  const round025 = n => Math.round(n*4)/4;
+
+  const registros = [];
+  const hoy = new Date();
+  for(let d = 0; d < 35; d++) {
+    const date = new Date(hoy);
+    date.setDate(hoy.getDate() - d);
+    const dow = date.getDay();
+    if(dow === 0 || dow === 6) continue;
+    const y = date.getFullYear(), m = String(date.getMonth()+1).padStart(2,'0'), dd = String(date.getDate()).padStart(2,'0');
+    const fecha = `${y}-${m}-${dd}`;
+    S.personas.forEach(p => {
+      if(Math.random() > 0.88) return;
+      const areasP = especializacion[p.id] || S.areas;
+      const numEntries = 2 + Math.floor(Math.random()*3);
+      let horasTotal = 7 + Math.random()*2;
+      for(let i = 0; i < numEntries && horasTotal > 0.5; i++) {
+        const area = pick(areasP);
+        const cs = S.areaCuentas[area] || [];
+        if(!cs.length) continue;
+        const cuenta = pick(cs);
+        const horas = Math.min(horasTotal, round025(1 + Math.random()*3));
+        if(horas < 0.25) continue;
+        horasTotal -= horas;
+        registros.push({
+          id: 'r'+date.getTime()+'_'+p.id+'_'+i+'_'+Math.random().toString(36).slice(2,5),
+          personaId: p.id, area, cuenta, fecha, horas,
+          comentario: pick(comentarios)
+        });
+      }
+    });
+  }
+  S.registros = registros;
+
+  const fees = {
+    'Bancolombia': 45000000, 'Avianca': 38000000, 'Grupo Éxito': 32000000,
+    'Ecopetrol': 52000000,  'Postobón': 28000000, 'Claro Colombia': 36000000,
+    'Falabella': 30000000,  'Rappi': 24000000
+  };
+  S.rentabilidad = {
+    clientes: demoCuentas.map(nom => ({
+      id: 'c'+nom.replace(/[^a-z0-9]/gi,'').toLowerCase(),
+      nombre: nom,
+      fee: fees[nom] || 25000000,
+      cargos: ['dir_est','dir_area','ger_cta','cons_sr','cons_jr'],
+      horasCargos: { dir_est:4, dir_area:12, ger_cta:20, cons_sr:32, cons_jr:24 },
+      tipoContrato: 'cuenta'
+    }))
+  };
+
+  S.calcEnabled = { p2:true, p6:true };
+  S.rentEnabled = { p2:true, p6:true };
+
+  save();
+}
+
 // Sync state: S is always current in memory, server is source of truth
 function loadState() {
   return JSON.parse(JSON.stringify(DEFAULT)); // temp until async load
@@ -1098,6 +1193,10 @@ async function initApp() {
     Object.keys(S.areaCuentas||{}).forEach(a => {
       S.areaCuentas[a] = (S.areaCuentas[a]||[]).filter(c => !DEMO_CUENTAS.includes(c));
     });
+  }
+  // Auto-seed demo data on first visit (empty state)
+  if((!S.cuentas || !S.cuentas.length) && (!S.registros || !S.registros.length)) {
+    try { seedDemoData(); } catch(e) { console.error('seed error', e); }
   }
   populatePersonas();
   showPanel('login');
